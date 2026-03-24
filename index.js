@@ -1,4 +1,5 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys")
+const { default: makeWASocket, useMultiFileAuthState } = require("@whiskeysockets/baileys")
+const qrcode = require("qrcode-terminal")
 
 async function startBot() {
   console.log("🚀 Iniciando bot...")
@@ -7,43 +8,21 @@ async function startBot() {
 
   const sock = makeWASocket({
     auth: state,
-    browser: ["Ubuntu", "Chrome", "22.04"]
+    printQRInTerminal: true
   })
 
   sock.ev.on("creds.update", saveCreds)
 
-  sock.ev.on("connection.update", async (update) => {
-    const { connection, lastDisconnect } = update
-
-    if (connection === "connecting") {
-      console.log("🔄 Conectando...")
-    }
+  sock.ev.on("connection.update", (update) => {
+    const { connection } = update
 
     if (connection === "open") {
-      console.log("✅ Conectado!")
+      console.log("✅ Conectado ao WhatsApp!")
     }
 
     if (connection === "close") {
-      const reason = lastDisconnect?.error?.output?.statusCode
-
-      if (reason !== DisconnectReason.loggedOut) {
-        console.log("🔁 Reconectando...")
-        startBot()
-      } else {
-        console.log("❌ Sessão encerrada, rode novamente.")
-      }
-    }
-
-    // 🔑 GERAR CÓDIGO COM DELAY (ESSENCIAL)
-    if (!sock.authState.creds.registered && connection === "connecting") {
-      setTimeout(async () => {
-        try {
-          const code = await sock.requestPairingCode("5521965416681")
-          console.log("📲 Código:", code)
-        } catch (err) {
-          console.log("❌ Erro ao gerar código:", err.message)
-        }
-      }, 5000) // espera 5 segundos
+      console.log("🔁 Reconectando...")
+      startBot()
     }
   })
 
@@ -58,6 +37,10 @@ async function startBot() {
 
     if (text.toLowerCase() === "start") {
       resposta = "🧙 Você acorda em uma floresta... esquerda ou direita?"
+    } else if (text.toLowerCase().includes("esquerda")) {
+      resposta = "🌲 Um goblin aparece! lutar ou fugir?"
+    } else if (text.toLowerCase().includes("direita")) {
+      resposta = "🏰 Um castelo abandonado surge..."
     } else {
       resposta = "Digite 'start' para jogar."
     }
